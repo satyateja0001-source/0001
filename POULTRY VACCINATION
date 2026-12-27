@@ -1,0 +1,468 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Poultry Vaccination Scheduler</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 20px;
+    font-family: Arial, sans-serif;
+    background: #f3f6f4;
+    color: #25332b;
+}
+
+.container {
+    max-width: 1100px;
+    margin: auto;
+}
+
+.header {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+.header h1 {
+    color: #176b40;
+    font-size: 27px;
+}
+
+.header p {
+    color: #68766d;
+}
+
+.input-card {
+    background: white;
+    padding: 22px;
+    border-radius: 12px;
+    box-shadow: 0 2px 10px #0000000d;
+    margin-bottom: 22px;
+}
+
+.input-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+}
+
+label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+input[type="date"],
+input[type="number"] {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #ccd5ce;
+    border-radius: 7px;
+    font-size: 16px;
+}
+
+.generate-btn {
+    width: 100%;
+    margin-top: 20px;
+    padding: 14px;
+    background: #197344;
+    color: white;
+    border: none;
+    border-radius: 7px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.generate-btn:hover {
+    background: #105b34;
+}
+
+.summary {
+    display: none;
+    background: #e6f4eb;
+    padding: 16px;
+    border-radius: 9px;
+    margin-bottom: 20px;
+    line-height: 1.8;
+}
+
+.table-card {
+    background: white;
+    border-radius: 10px;
+    padding: 15px;
+    overflow-x: auto;
+}
+
+.table-title {
+    font-size: 20px;
+    font-weight: bold;
+    margin: 8px 0 16px;
+}
+
+table {
+    width: 100%;
+    min-width: 700px;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 13px 10px;
+    border: 1px solid #dce3dd;
+    font-size: 14px;
+}
+
+th {
+    background: #176b40;
+    color: white;
+    text-align: left;
+}
+
+td:nth-child(1),
+td:nth-child(2),
+td:nth-child(5) {
+    text-align: center;
+}
+
+tr:nth-child(even) {
+    background: #f7faf8;
+}
+
+.check-cell {
+    text-align: center;
+}
+
+.vaccine-check {
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+    accent-color: #197344;
+}
+
+.completed {
+    background: #e6f4eb !important;
+}
+
+.completed td:nth-child(3) {
+    text-decoration: line-through;
+    color: #78847b;
+}
+
+.status {
+    margin-top: 15px;
+    font-weight: bold;
+    color: #176b40;
+}
+
+.empty {
+    text-align: center;
+    padding: 30px;
+    color: #777;
+}
+
+@media(max-width: 600px) {
+    body {
+        padding: 10px;
+    }
+
+    .input-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .header h1 {
+        font-size: 22px;
+    }
+
+    .input-card {
+        padding: 16px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <h1>Layer Poultry Vaccination Scheduler</h1>
+        <p>Automatic Chick Vaccination Programme</p>
+    </div>
+
+    <div class="input-card">
+
+        <div class="input-grid">
+
+            <div>
+                <label for="arrivalDate">Chick Arrival Date</label>
+                <input type="date" id="arrivalDate"
+                       value="2026-08-22">
+            </div>
+
+            <div>
+                <label for="chickCount">Total Chick Count</label>
+                <input type="number" id="chickCount"
+                       placeholder="Example: 10000"
+                       min="1" step="1">
+            </div>
+
+        </div>
+
+        <button class="generate-btn"
+                onclick="generateSchedule()">
+            GENERATE VACCINATION SCHEDULE
+        </button>
+
+    </div>
+
+    <div class="summary" id="summary"></div>
+
+    <div class="table-card">
+
+        <div class="table-title">
+            Vaccination Programme
+        </div>
+
+        <div id="result">
+            <div class="empty">
+                Enter arrival date and chick count to generate schedule.
+            </div>
+        </div>
+
+        <div class="status" id="status"></div>
+
+    </div>
+
+</div>
+
+<script>
+
+// Reference batch arrival date
+// 24 August 2026 is the first Day 2 vaccination.
+
+const referenceArrival = "2026-08-22";
+
+// All original schedule entries are preserved.
+// Offsets are calculated from the supplied calendar dates.
+
+const vaccinationSchedule = [
+
+    {date:"2026-08-24", age:"2 days",
+     vaccine:"Marek's + MA5", mode:"Intravet"},
+
+    {date:"2026-08-27", age:"5 days",
+     vaccine:"Clone 30 + IB + IBD + R2B (?)",
+     mode:"Not specified"},
+
+    {date:"2026-08-31", age:"8 days",
+     vaccine:"Debeaking", mode:"Management procedure"},
+
+    {date:"2026-09-02", age:"10 days",
+     vaccine:"Pulmotil - 10 ml/1,000 birds (Day 1)",
+     mode:"Not specified"},
+
+    {date:"2026-09-03", age:"11 days",
+     vaccine:"Pulmotil - 10 ml/1,000 birds (Day 2)",
+     mode:"Not specified"},
+
+    {date:"2026-09-04", age:"12 days",
+     vaccine:"Gumboro (Ventri)", mode:"Not specified"},
+
+    {date:"2026-09-07", age:"15 days",
+     vaccine:"CAV Vaccine (Nobilis)",
+     mode:"Not specified"},
+
+    {date:"2026-09-09", age:"18 days",
+     vaccine:"Coryza - 0.25 ml (Fort Dodge)",
+     mode:"Not specified"},
+
+    {date:"2026-09-14", age:"22 days",
+     vaccine:"Gumboro - 0.25 ml (Ventri)",
+     mode:"Not specified"},
+
+    {date:"2026-09-25", age:"33 days",
+     vaccine:"VVND HP - 0.25 ml (Indovax)",
+     mode:"Not specified"},
+
+    {date:"2026-09-29", age:"37 days",
+     vaccine:"MAS + Clone 30", mode:"Drinking water"},
+
+    {date:"2026-10-04", age:"42 days",
+     vaccine:"Pigeon Pox (Ventri)",
+     mode:"Not specified"},
+
+    {date:"2026-10-11", age:"49 days",
+     vaccine:"VVND-LP - 0.5 ml (Hester)",
+     mode:"Not specified"},
+
+    {date:"2026-10-18", age:"56 days",
+     vaccine:"Coryza - 0.5 ml (Fort Dodge)",
+     mode:"Not specified"},
+
+    {date:"2026-10-22", age:"60 days",
+     vaccine:"MAS + Clone 30", mode:"Drinking water"},
+
+    {date:"2026-10-29", age:"67 days",
+     vaccine:"Deworming", mode:"Not specified"},
+
+    {date:"2026-11-05", age:"75 days",
+     vaccine:"R2B - 0.5 ml (Ventri)",
+     mode:"Not specified"},
+
+    {date:"2026-11-11", age:"80 days",
+     vaccine:"VVND-HP - 0.5 ml (Hester)",
+     mode:"Not specified"},
+
+    {date:"2026-11-18", age:"89 days",
+     vaccine:"Fowl Pox (Ventri)",
+     mode:"Not specified"},
+
+    {date:"2026-11-24", age:"96 days",
+     vaccine:"Coryza - 0.5 ml (Fort Dodge)",
+     mode:"Not specified"},
+
+    {date:"2026-11-30", age:"15th week",
+     vaccine:"VVND-LP - 0.5 ml (Hester)",
+     mode:"Not specified"},
+
+    {date:"2026-12-06", age:"16th week",
+     vaccine:"R2B Vaccine (Indovax)",
+     mode:"Not specified"},
+
+    {date:"2026-12-13", age:"17th week",
+     vaccine:"IB + ND", mode:"Not specified"},
+
+    {date:"2026-12-20", age:"18th week",
+     vaccine:"VVND-HP (Hester)",
+     mode:"Not specified"},
+
+    {date:"2026-12-27", age:"19th week",
+     vaccine:"ND Killed (Indovax / Jafa)",
+     mode:"Not specified"}
+
+];
+
+function utcDate(dateString) {
+    const parts = dateString.split("-").map(Number);
+    return Date.UTC(parts[0], parts[1]-1, parts[2]);
+}
+
+function formatDate(date) {
+    return new Intl.DateTimeFormat("en-IN", {
+        day:"2-digit",
+        month:"short",
+        year:"numeric",
+        timeZone:"UTC"
+    }).format(date);
+}
+
+function generateSchedule() {
+
+    const arrival = document.getElementById("arrivalDate").value;
+    const count = Number(document.getElementById("chickCount").value);
+
+    if (!arrival || !Number.isInteger(count) || count < 1) {
+        alert("Please enter a valid arrival date and chick count.");
+        return;
+    }
+
+    const reference = utcDate(referenceArrival);
+    const arrivalUTC = utcDate(arrival);
+
+    const difference = arrivalUTC - reference;
+
+    const arrivalFormatted = formatDate(new Date(arrivalUTC));
+
+    document.getElementById("summary").style.display = "block";
+
+    document.getElementById("summary").innerHTML = `
+        <strong>Batch Details</strong><br>
+        Arrival Date: ${arrivalFormatted}<br>
+        Total Chick Count: ${count.toLocaleString("en-IN")} birds<br>
+        Total Schedule Entries: ${vaccinationSchedule.length}
+    `;
+
+    let html = `
+        <table>
+        <thead>
+            <tr>
+                <th>Vaccination Date</th>
+                <th>Age</th>
+                <th>Vaccine Type and Brand</th>
+                <th>Mode of Vaccination</th>
+                <th>Checkbox</th>
+            </tr>
+        </thead>
+        <tbody>
+    `;
+
+    vaccinationSchedule.forEach((item, index) => {
+
+        const originalDate = utcDate(item.date);
+        const dueDate = originalDate + difference;
+
+        const formattedDueDate = formatDate(
+            new Date(dueDate)
+        );
+
+        html += `
+            <tr id="row-${index}">
+                <td>${formattedDueDate}</td>
+                <td>${item.age}</td>
+                <td>${item.vaccine}</td>
+                <td>${item.mode}</td>
+                <td class="check-cell">
+                    <input
+                        type="checkbox"
+                        class="vaccine-check"
+                        onchange="updateStatus(${index}, this)"
+                        aria-label="Mark ${item.vaccine} completed">
+                </td>
+            </tr>
+        `;
+    });
+
+    html += `</tbody></table>`;
+
+    document.getElementById("result").innerHTML = html;
+
+    updateProgress();
+}
+
+function updateStatus(index, checkbox) {
+
+    const row = document.getElementById("row-" + index);
+
+    if (checkbox.checked) {
+        row.classList.add("completed");
+    } else {
+        row.classList.remove("completed");
+    }
+
+    updateProgress();
+}
+
+function updateProgress() {
+
+    const boxes = document.querySelectorAll(".vaccine-check");
+
+    const total = boxes.length;
+
+    const completed = Array.from(boxes)
+        .filter(box => box.checked).length;
+
+    document.getElementById("status").textContent =
+        `Completed: ${completed} / ${total} vaccinations`;
+
+}
+
+</script>
+
+</body>
+</html>
